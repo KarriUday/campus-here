@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader, StatCard } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { PageHeader } from "@/components/ui/page-header";
+import { FacultyHodToggle } from "@/components/admin/faculty-hod-toggle";
 import { getSelectedCycle } from "@/lib/cycle";
 import { prisma } from "@/lib/prisma";
 import { requirePage } from "@/lib/rbac";
@@ -41,6 +42,7 @@ export default async function FacultyPage() {
       designation: true,
       capacity: true,
       isActive: true,
+      isHod: true,
       domains: { select: { id: true, name: true } },
       // Load is counted per cycle, so a guide who is full in Major still shows
       // as available in Mini.
@@ -154,6 +156,17 @@ export default async function FacultyPage() {
                     </Badge>
                   );
                 },
+              },
+              {
+                key: "hod",
+                header: "HOD Leaderboard",
+                render: (row) => (
+                  <FacultyHodToggle
+                    facultyId={row.id}
+                    facultyName={row.fullName}
+                    initialIsHod={row.isHod}
+                  />
+                ),
               },
             ]}
           />

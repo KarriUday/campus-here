@@ -46,7 +46,10 @@ export async function proxy(request: NextRequest) {
   );
 
   if (pathname.startsWith("/api/")) {
-    if (PUBLIC_API_PREFIXES.some((p) => pathname.startsWith(p))) {
+    if (
+      PUBLIC_API_PREFIXES.some((p) => pathname.startsWith(p)) ||
+      (process.env.MOCK_LEADERBOARD === "true" && pathname.startsWith("/api/demo/"))
+    ) {
       return NextResponse.next();
     }
     // Route handlers do the real role check; this only rejects the

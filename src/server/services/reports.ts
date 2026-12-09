@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import { prisma } from "@/lib/prisma";
 import { formatCgpa } from "@/lib/utils";
+import { getCycleLeaderboard } from "@/server/services/leaderboard";
 
 /**
  * One report service for both roles.
@@ -30,6 +31,7 @@ export const REPORT_TYPES = [
   "attendance",
   "attendance-cumulative",
   "evaluation",
+  "leaderboard",
   "titles",
   "reminders",
   "faculty-load",
@@ -572,6 +574,39 @@ async function buildFacultyLoad(request: ReportRequest): Promise<ReportSheet> {
   };
 }
 
+async function buildLeaderboard(request: ReportRequest): Promise<ReportSheet> {
+  const data = await getCycleLeaderboard(request.cycleId, request.cycleName);
+
+  return {
+    title: "Branch Leaderboard",
+    filename: `branch-leaderboard-${slug(request.cycleName)}`,
+    columns: [
+      { header: "Rank", key: "rank", width: 8 },
+      { header: "Group", key: "group", width: 14 },
+      { header: "Project Title", key: "title", width: 42 },
+      { header: "Domain", key: "domain", width: 22 },
+      { header: "Guide", key: "guide", width: 24 },
+      { header: "Guide Avg (/10)", key: "guideAvg", width: 15 },
+      { header: "Guide Marks (50%)", key: "guide50", width: 17 },
+      { header: "AI Score (50%)", key: "ai50", width: 15 },
+      { header: "Combined (/100)", key: "combined", width: 16 },
+      { header: "Status", key: "status", width: 12 },
+    ],
+    rows: data.allEntries.map((entry) => ({
+      rank: entry.rank,
+      group: entry.groupCode,
+      title: entry.projectTitle,
+      domain: entry.domainName ?? "",
+      guide: entry.guideName ?? "Unallocated",
+      guideAvg: entry.guideAvgOutOf10 ?? "",
+      guide50: entry.hasGuideScore ? entry.guideScoreOutOf50 : "",
+      ai50: entry.hasAiScore ? entry.aiScoreOutOf50 : "",
+      combined: entry.combinedScoreOutOf100,
+      status: entry.scoringStatus,
+    })),
+  };
+}
+
 const BUILDERS: Record<ReportType, (r: ReportRequest) => Promise<ReportSheet>> = {
   students: buildStudents,
   groups: buildGroups,
@@ -579,6 +614,7 @@ const BUILDERS: Record<ReportType, (r: ReportRequest) => Promise<ReportSheet>> =
   attendance: buildAttendance,
   "attendance-cumulative": buildAttendanceCumulative,
   evaluation: buildEvaluation,
+  leaderboard: buildLeaderboard,
   titles: buildTitles,
   reminders: buildReminders,
   "faculty-load": buildFacultyLoad,
@@ -670,6 +706,7 @@ export const REPORT_LABEL: Record<ReportType, string> = {
   attendance: "Attendance (per session)",
   "attendance-cumulative": "Attendance (cumulative)",
   evaluation: "Evaluation report",
+  leaderboard: "Branch Leaderboard (AI + Guide)",
   titles: "Title registry",
   reminders: "Reminder schedule",
   "faculty-load": "Faculty load",

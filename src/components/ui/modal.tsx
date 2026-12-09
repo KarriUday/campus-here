@@ -12,6 +12,7 @@ export function Modal({
   description,
   children,
   footer,
+  size = "md",
 }: {
   open: boolean;
   onClose: () => void;
@@ -19,6 +20,7 @@ export function Modal({
   description?: string;
   children?: ReactNode;
   footer?: ReactNode;
+  size?: "md" | "xl";
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -56,7 +58,11 @@ export function Modal({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className="bg-surface-raised shadow-raised relative w-full max-w-lg rounded-2xl"
+            className={
+              size === "xl"
+                ? "bg-surface-raised shadow-raised relative max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl"
+                : "bg-surface-raised shadow-raised relative w-full max-w-lg rounded-2xl"
+            }
           >
             <div className="flex items-start justify-between gap-4 px-6 pt-6">
               <div>

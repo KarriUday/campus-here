@@ -15,6 +15,7 @@ import {
   Settings,
   ShieldCheck,
   Target,
+  Trophy,
   UserPlus,
   Users,
   UsersRound,
@@ -50,6 +51,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/admin/allocation", label: "Allocation", presentLabel: "Allocation", icon: Target },
   { href: "/admin/reviews", label: "Reviews & Scheduling", presentLabel: "Reviews & Reminders", icon: CalendarClock },
   { href: "/admin/attendance", label: "Attendance & Evaluation", icon: ClipboardCheck },
+  { href: "/admin/leaderboard", label: "AI Score & Leaderboard", presentLabel: "Leaderboard", icon: Trophy },
   { href: "/admin/titles", label: "Title Registry & Duplication", icon: FileText },
   { href: "/admin/reports", label: "Reports & Exports", presentLabel: "Exports", icon: BarChart3 },
   { href: "/admin/settings", label: "Settings", icon: Settings },
@@ -74,6 +76,7 @@ const FACULTY_NAV: NavItem[] = [
   { href: "/faculty/review-sessions", label: "Review Sessions", icon: CalendarClock },
   { href: "/faculty/mark-attendance", label: "Mark Attendance", presentLabel: "Attendance", icon: ClipboardCheck },
   { href: "/faculty/evaluate", label: "Evaluate Groups", presentLabel: "Evaluation", icon: BookOpenCheck },
+  { href: "/faculty/leaderboard", label: "Branch Leaderboard (HOD)", presentLabel: "Leaderboard", icon: Trophy },
   { href: "/faculty/title-approval", label: "Title Approval", icon: ShieldCheck },
 ];
 

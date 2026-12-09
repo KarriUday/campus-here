@@ -48,6 +48,11 @@ const REPORTS: Array<{
     detail: "Scores out of 10 and remarks per group per phase.",
   },
   {
+    type: "leaderboard",
+    title: "Branch leaderboard (AI + Guide)",
+    detail: "Ranked projects combining 50% AI report analysis and 50% guide review marks.",
+  },
+  {
     type: "titles",
     title: "Title registry",
     detail:
@@ -93,7 +98,7 @@ export default async function ReportsPage() {
     <>
       <PageHeader
         title="Reports & Exports"
-        subtitle="Nine cycle-wide reports as formatted Excel workbooks."
+        subtitle="Ten cycle-wide reports as formatted Excel workbooks."
         cycleName={cycle.name}
         role="Admin"
       />

@@ -162,6 +162,7 @@ enum FileKind {
   CALENDAR_PDF
   ORIENTATION_AUDIO
   EMAIL_ATTACHMENT
+  PROJECT_REPORT
 }
 
 // ---------------------------------------------------------------------------
@@ -218,8 +219,10 @@ model User {
   importBatches       ImportBatch[]
   allocationRuns      AllocationRun[]
   attendanceMarked    Attendance[]      @relation("AttendanceMarkedBy")
-  titlesReviewed      ProjectTitle[]    @relation("TitleReviewedBy")
-  allocationsAssigned Allocation[]      @relation("AllocationAssignedBy")
+  titlesReviewed         ProjectTitle[]    @relation("TitleReviewedBy")
+  allocationsAssigned    Allocation[]      @relation("AllocationAssignedBy")
+  projectReportsUploaded ProjectReport[]   @relation("ReportUploadedBy")
+  aiEvaluationsRun       AiEvaluation[]    @relation("AiAnalyzedBy")
 
   @@index([role])
 }
@@ -281,6 +284,8 @@ model Faculty {
   /// Max groups this guide may hold in a single cycle. Seeded from CapacityRule.
   capacity    Int         @default(2)
   isActive    Boolean     @default(true)
+  /// Designated Head of Department — grants access to the cycle-wide Top 10 Leaderboard.
+  isHod       Boolean     @default(false)
 
   /// AES-256-GCM ciphertext for per-faculty Mail Center SMTP credentials.
   /// Never selected into an API response.
@@ -338,6 +343,8 @@ model ProjectCycle {
   whatsappMessages WhatsAppMessage[]
   notifications    Notification[]
   importBatches    ImportBatch[]
+  projectReports   ProjectReport[]
+  aiEvaluations    AiEvaluation[]
 
   @@index([isActive])
 }
@@ -401,9 +408,11 @@ model Group {
   invites     GroupInvite[]
   preferences GuidePreference[]
   title       ProjectTitle?
-  allocation  Allocation?
-  sessions    ReviewSession[]
-  evaluations Evaluation[]
+  allocation    Allocation?
+  sessions      ReviewSession[]
+  evaluations   Evaluation[]
+  projectReport ProjectReport?
+  aiEvaluation  AiEvaluation?
 
   @@index([cycleId, status])
   @@index([cycleId, avgCgpa])
@@ -891,8 +900,60 @@ model UploadedFile {
   orientation    Orientation?    @relation("OrientationAudio")
   calendarImport CalendarImport? @relation("CalendarPdf")
   importBatch    ImportBatch?    @relation("ImportSource")
+  projectReport  ProjectReport?  @relation("ProjectReportPdf")
 
   @@index([kind, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Project Reports & AI Evaluation (50% AI + 50% Guide Marks Leaderboard)
+// ---------------------------------------------------------------------------
+
+model ProjectReport {
+  id             String   @id @default(cuid())
+  cycleId        String
+  groupId        String   @unique
+  fileId         String?  @unique
+  filename       String
+  extractedChars Int      @default(0)
+  rawText        String   @db.Text
+  uploadedById   String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cycle      ProjectCycle  @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  group      Group         @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  file       UploadedFile? @relation("ProjectReportPdf", fields: [fileId], references: [id], onDelete: SetNull)
+  uploadedBy User          @relation("ReportUploadedBy", fields: [uploadedById], references: [id])
+
+  @@index([cycleId, updatedAt])
+}
+
+model AiEvaluation {
+  id             String   @id @default(cuid())
+  cycleId        String
+  groupId        String   @unique
+  projectTitle   String
+  /// 10 structured evaluation rows: [{ id, name, score, maxScore, reasoning }]
+  criteriaRows   Json
+  /// Total out of 50 (10 rows x 5.0 max each) = 50% leaderboard weight.
+  scoreOutOf50   Decimal  @db.Decimal(5, 2)
+  overallSummary String   @db.Text
+  strengths      Json?
+  improvements   Json?
+  modelUsed      String
+  analyzedById   String
+  analyzedAt     DateTime @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cycle      ProjectCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  group      Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  analyzedBy User         @relation("AiAnalyzedBy", fields: [analyzedById], references: [id])
+
+  @@index([cycleId, scoreOutOf50])
 }
 
 model ImportBatch {
