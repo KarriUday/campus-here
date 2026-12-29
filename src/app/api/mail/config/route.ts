@@ -7,20 +7,29 @@ import { encryptSecret, maskSecret } from "@/server/services/crypto";
 import { isDryRun, verifySmtp } from "@/server/services/mailer";
 import { facultySmtp } from "@/server/services/bulk-mail";
 
+async function resolveFacultyId(session: { userId: string; facultyId?: string }) {
+  if (session.facultyId) return session.facultyId;
+  const faculty = await prisma.faculty.findUnique({
+    where: { userId: session.userId },
+    select: { id: true },
+  });
+  return faculty?.id ?? null;
+}
+
 /** What the Mail Center shows about the current transport. Never the secret. */
 export async function GET() {
   const auth = await requireApi(["ADMIN", "FACULTY"]);
   if (!auth.ok) return auth.response;
 
-  const own =
-    auth.session.role === "FACULTY" && auth.session.facultyId
-      ? await prisma.faculty.findUnique({
-          where: { id: auth.session.facultyId },
-          select: { smtpUserEnc: true, smtpHost: true, smtpPort: true },
-        })
-      : null;
+  const facultyId = await resolveFacultyId(auth.session);
+  const own = facultyId
+    ? await prisma.faculty.findUnique({
+        where: { id: facultyId },
+        select: { smtpUserEnc: true, smtpHost: true, smtpPort: true },
+      })
+    : null;
 
-  const personal = await facultySmtp(auth.session.facultyId);
+  const personal = await facultySmtp(facultyId);
 
   return NextResponse.json({
     dryRun: isDryRun(),
@@ -51,7 +60,8 @@ const ConfigSchema = z.object({
 export async function POST(request: Request) {
   const auth = await requireApi(["FACULTY", "ADMIN"]);
   if (!auth.ok) return auth.response;
-  if (!auth.session.facultyId) {
+  const facultyId = await resolveFacultyId(auth.session);
+  if (!facultyId) {
     return badRequest("This account is not linked to a faculty record.");
   }
 
@@ -65,7 +75,7 @@ export async function POST(request: Request) {
   const password = smtpPass.replace(/\s+/g, "");
 
   await prisma.faculty.update({
-    where: { id: auth.session.facultyId },
+    where: { id: facultyId },
     data: {
       smtpUserEnc: encryptSecret(smtpUser.trim().toLowerCase()),
       smtpPassEnc: encryptSecret(password),
@@ -87,12 +97,13 @@ export async function POST(request: Request) {
 export async function DELETE() {
   const auth = await requireApi(["FACULTY", "ADMIN"]);
   if (!auth.ok) return auth.response;
-  if (!auth.session.facultyId) {
+  const facultyId = await resolveFacultyId(auth.session);
+  if (!facultyId) {
     return badRequest("This account is not linked to a faculty record.");
   }
 
   await prisma.faculty.update({
-    where: { id: auth.session.facultyId },
+    where: { id: facultyId },
     data: { smtpUserEnc: null, smtpPassEnc: null },
   });
   return NextResponse.json({ ok: true });
@@ -103,7 +114,8 @@ export async function PUT() {
   const auth = await requireApi(["FACULTY", "ADMIN"]);
   if (!auth.ok) return auth.response;
 
-  const credentials = await facultySmtp(auth.session.facultyId);
+  const facultyId = await resolveFacultyId(auth.session);
+  const credentials = await facultySmtp(facultyId);
   if (!credentials) {
     return badRequest("No SMTP credentials are stored for this account.");
   }

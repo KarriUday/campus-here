@@ -77,10 +77,20 @@ export async function POST(request: Request) {
   if (isFaculty && mode === "ALL") mode = "MY_GROUPS";
 
   try {
+    const resolvedFacultyId =
+      auth.session.facultyId ??
+      (
+        await prisma.faculty.findUnique({
+          where: { userId: auth.session.userId },
+          select: { id: true },
+        })
+      )?.id ??
+      null;
+
     const recipients = await resolveRecipients({
       cycleId: cycle.id,
       mode,
-      facultyId: isFaculty ? auth.session.facultyId : null,
+      facultyId: isFaculty ? resolvedFacultyId : null,
       studentIds,
       extraEmails,
     });
@@ -99,7 +109,7 @@ export async function POST(request: Request) {
       body: body.trim(),
       recipients,
       attachments,
-      facultyId: isFaculty ? auth.session.facultyId : null,
+      facultyId: resolvedFacultyId,
     });
 
     return NextResponse.json({ ok: true, ...result });

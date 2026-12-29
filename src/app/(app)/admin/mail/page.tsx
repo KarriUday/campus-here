@@ -28,10 +28,20 @@ export default async function MailPage() {
     );
   }
 
+  const facultyId =
+    session.facultyId ??
+    (
+      await prisma.faculty.findUnique({
+        where: { userId: session.userId },
+        select: { id: true },
+      })
+    )?.id ??
+    null;
+
   const [own, history, personal] = await Promise.all([
-    session.facultyId
+    facultyId
       ? prisma.faculty.findUnique({
-          where: { id: session.facultyId },
+          where: { id: facultyId },
           select: { smtpUserEnc: true, smtpHost: true, smtpPort: true },
         })
       : Promise.resolve(null),
@@ -43,7 +53,7 @@ export default async function MailPage() {
       orderBy: { createdAt: "desc" },
       take: 25,
     }),
-    facultySmtp(session.facultyId),
+    facultySmtp(facultyId),
   ]);
 
   const dryRun = isDryRun();
